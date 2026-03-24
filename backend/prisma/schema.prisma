@@ -1,0 +1,116 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id          String   @id @default(cuid())
+  phone       String   @unique
+  name        String
+  role        Role     // WORKER or EMPLOYER
+  createdAt   DateTime @default(now())
+  worker      WorkerProfile?
+  employer    EmployerProfile?
+  sentRatings     Rating[] @relation("RaterRelation")
+  receivedRatings Rating[] @relation("RateeRelation")
+}
+
+enum Role {
+  WORKER
+  EMPLOYER
+}
+
+model WorkerProfile {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id])
+  photoUrl     String?
+  skills       String[] // e.g. ["Mason", "Plumber"]
+  experience   Int      // years
+  city         String
+  state        String
+  isAvailable  Boolean  @default(true)
+  bio          String?
+  dailyWage    Int?     // expected wage in ₹
+  applications JobApplication[]
+}
+
+model EmployerProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id])
+  companyName String?
+  type        String   // Individual, Contractor, Builder, Company
+  city        String
+  state       String
+  logoUrl     String?
+  jobs        Job[]
+}
+
+model Job {
+  id           String   @id @default(cuid())
+  employerId   String
+  employer     EmployerProfile @relation(fields: [employerId], references: [id])
+  title        String
+  description  String
+  skillNeeded  String
+  city         String
+  state        String
+  wage         Int      // ₹ per day
+  duration     String   // e.g. "2 weeks", "3 months"
+  workersNeeded Int     @default(1)
+  status       JobStatus @default(OPEN)
+  createdAt    DateTime @default(now())
+  applications JobApplication[]
+}
+
+enum JobStatus {
+  OPEN
+  CLOSED
+  FILLED
+}
+
+model JobApplication {
+  id        String   @id @default(cuid())
+  jobId     String
+  job       Job      @relation(fields: [jobId], references: [id])
+  workerId  String
+  worker    WorkerProfile @relation(fields: [workerId], references: [id])
+  status    AppStatus @default(PENDING)
+  appliedAt DateTime @default(now())
+}
+
+enum AppStatus {
+  PENDING
+  SHORTLISTED
+  HIRED
+  REJECTED
+}
+
+model Rating {
+  id        String   @id @default(cuid())
+  raterId   String
+  rater     User     @relation("RaterRelation", fields: [raterId], references: [id])
+  rateeId   String
+  ratee     User     @relation("RateeRelation", fields: [rateeId], references: [id])
+  score     Int      // 1-5
+  review    String?
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}

@@ -1,0 +1,184 @@
+import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import api from '../services/api';
+import { ArrowLeft, Briefcase } from 'lucide-react';
+
+const PostJobPage = () => {
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  
+  const [formData, setFormData] = useState({
+    title: '',
+    description: '',
+    skillNeeded: '',
+    city: '',
+    state: '',
+    wage: '',
+    requirements: ''
+  });
+
+  const handleChange = (e) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    try {
+      await api.post('/jobs', {
+        ...formData,
+        requirements: formData.requirements.split(',').map(item => item.trim()).filter(Boolean),
+        wage: parseFloat(formData.wage)
+      });
+      navigate('/employer/dashboard');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to post job');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto px-6 py-8 w-full">
+      <Link to="/employer/dashboard" className="inline-flex items-center gap-2 text-stone-500 hover:text-darkBase font-bold mb-6 transition-colors">
+        <ArrowLeft size={20} /> Back to Dashboard
+      </Link>
+      
+      <div className="card-industrial">
+        <div className="flex items-center gap-3 mb-6 pb-6 border-b-2 border-stone-200">
+          <div className="w-12 h-12 bg-primary rounded flex items-center justify-center text-darkBase shrink-0 border-2 border-darkBase">
+            <Briefcase size={24} />
+          </div>
+          <div>
+            <h1 className="text-2xl font-display font-bold">Post a New Job</h1>
+            <p className="text-stone-500 font-medium text-sm">Fill out the details below to find the right worker.</p>
+          </div>
+        </div>
+
+        {error && (
+          <div className="bg-red-50 border-l-4 border-red-500 p-4 mb-6">
+            <p className="text-red-700 text-sm font-bold">{error}</p>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div>
+            <label className="block text-sm font-bold text-darkBase mb-2">Job Title / Role</label>
+            <input
+              type="text"
+              name="title"
+              required
+              className="input-industrial"
+              placeholder="e.g. Master Mason for Wall Construction"
+              value={formData.title}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-bold text-darkBase mb-2">Primary Skill Needed</label>
+              <select
+                name="skillNeeded"
+                required
+                className="input-industrial bg-white"
+                value={formData.skillNeeded}
+                onChange={handleChange}
+              >
+                <option value="" disabled>Select a skill</option>
+                <option value="Mason">Mason</option>
+                <option value="Electrician">Electrician</option>
+                <option value="Plumber">Plumber</option>
+                <option value="Carpenter">Carpenter</option>
+                <option value="Painter">Painter</option>
+                <option value="Welder">Welder</option>
+                <option value="Fitter">Fitter</option>
+                <option value="Helper">General Helper</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            
+            <div>
+              <label className="block text-sm font-bold text-darkBase mb-2">Daily Wage Offered (₹)</label>
+              <input
+                type="number"
+                name="wage"
+                required
+                className="input-industrial"
+                placeholder="e.g. 800"
+                value={formData.wage}
+                onChange={handleChange}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-bold text-darkBase mb-2">City</label>
+              <input
+                type="text"
+                name="city"
+                required
+                className="input-industrial"
+                placeholder="e.g. Mumbai"
+                value={formData.city}
+                onChange={handleChange}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-darkBase mb-2">State</label>
+              <input
+                type="text"
+                name="state"
+                required
+                className="input-industrial"
+                placeholder="e.g. Maharashtra"
+                value={formData.state}
+                onChange={handleChange}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-bold text-darkBase mb-2">Job Description</label>
+            <textarea
+              name="description"
+              required
+              className="input-industrial min-h-[120px]"
+              placeholder="Describe the work to be done, location details, and duration..."
+              value={formData.description}
+              onChange={handleChange}
+            ></textarea>
+          </div>
+
+          <div>
+            <label className="block text-sm font-bold text-darkBase mb-2">Specific Requirements (Optional)</label>
+            <input
+              type="text"
+              name="requirements"
+              className="input-industrial text-sm"
+              placeholder="Comma separated: E.g., Bring own tools, 5 years exp, ID required"
+              value={formData.requirements}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div className="pt-4">
+            <button 
+              type="submit" 
+              disabled={loading}
+              className="btn-primary w-full md:w-auto px-8"
+            >
+              {loading ? 'Posting...' : 'Post Job'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+export default PostJobPage;
