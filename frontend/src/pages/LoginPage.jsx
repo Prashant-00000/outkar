@@ -186,6 +186,8 @@ const LoginPage = () => {
                   key={index}
                   id={`otp-${index}`}
                   type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
                   maxLength={1}
                   className="input-industrial text-center text-xl font-bold py-4 px-0 w-12"
                   value={digit}

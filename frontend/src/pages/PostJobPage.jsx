@@ -15,11 +15,15 @@ const PostJobPage = () => {
     city: '',
     state: '',
     wage: '',
-    requirements: ''
+    requiredTools: '',
+    duration: '',
+    workersNeeded: 1,
+    accommodation: false
   });
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value, type, checked } = e.target;
+    setFormData({ ...formData, [name]: type === 'checkbox' ? checked : value });
   };
 
   const handleSubmit = async (e) => {
@@ -30,8 +34,9 @@ const PostJobPage = () => {
     try {
       await api.post('/jobs', {
         ...formData,
-        requirements: formData.requirements.split(',').map(item => item.trim()).filter(Boolean),
-        wage: parseFloat(formData.wage)
+        requiredTools: formData.requiredTools.split(',').map(item => item.trim()).filter(Boolean),
+        wage: parseFloat(formData.wage),
+        workersNeeded: parseInt(formData.workersNeeded, 10)
       });
       navigate('/employer/dashboard');
     } catch (err) {
@@ -117,6 +122,17 @@ const PostJobPage = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
+              <label className="block text-sm font-bold text-darkBase mb-2">Duration</label>
+              <input type="text" name="duration" required className="input-industrial" placeholder="e.g. 2 weeks, 5 days" value={formData.duration} onChange={handleChange} />
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-darkBase mb-2">Workers Needed</label>
+              <input type="number" min="1" name="workersNeeded" required className="input-industrial" placeholder="1" value={formData.workersNeeded} onChange={handleChange} />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
               <label className="block text-sm font-bold text-darkBase mb-2">City</label>
               <input
                 type="text"
@@ -155,15 +171,20 @@ const PostJobPage = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-bold text-darkBase mb-2">Specific Requirements (Optional)</label>
+            <label className="block text-sm font-bold text-darkBase mb-2">Required Tools (Optional)</label>
             <input
               type="text"
-              name="requirements"
+              name="requiredTools"
               className="input-industrial text-sm"
-              placeholder="Comma separated: E.g., Bring own tools, 5 years exp, ID required"
-              value={formData.requirements}
+              placeholder="Comma separated: E.g. Drill, Saw, Helmet"
+              value={formData.requiredTools}
               onChange={handleChange}
             />
+          </div>
+
+          <div className="flex items-center gap-3 p-4 border-2 border-stone-200">
+            <input type="checkbox" name="accommodation" id="acc" checked={formData.accommodation} onChange={handleChange} className="w-5 h-5 border-2 border-darkBase" />
+            <label htmlFor="acc" className="font-bold cursor-pointer text-sm">I will provide accommodation for the workers</label>
           </div>
 
           <div className="pt-4">

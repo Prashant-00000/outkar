@@ -1,3 +1,4 @@
+// Force Prisma Client reload via nodemon
 const prisma = require('../utils/prisma');
 
 const getWorkersHandler = async (req, res) => {
@@ -78,16 +79,12 @@ const getWorkerByIdHandler = async (req, res) => {
 const updateWorkerProfileHandler = async (req, res) => {
   try {
     const { userId } = req.user;
-    const { skills, experience, city, state, isAvailable, bio, dailyWage, photoUrl } = req.body;
+    const { skills, experience, city, state, isAvailable, bio, dailyWage, photoUrl, aadhaarNumber, languages, workTypePref, accommodation, toolsOwned } = req.body;
 
     // Check if worker profile exists for this user
     let worker = await prisma.workerProfile.findUnique({
       where: { userId }
     });
-
-    if (!worker) {
-      return res.status(404).json({ message: 'Worker profile not found' });
-    }
 
     const updateData = {};
     if (skills) updateData.skills = skills;
@@ -98,16 +95,34 @@ const updateWorkerProfileHandler = async (req, res) => {
     if (bio !== undefined) updateData.bio = bio;
     if (dailyWage !== undefined) updateData.dailyWage = parseInt(dailyWage);
     if (photoUrl) updateData.photoUrl = photoUrl;
+    if (aadhaarNumber) updateData.aadhaarNumber = aadhaarNumber;
+    if (languages) updateData.languages = languages;
+    if (workTypePref) updateData.workTypePref = workTypePref;
+    if (accommodation !== undefined) updateData.accommodation = accommodation === 'true' || accommodation === true;
+    if (toolsOwned) updateData.toolsOwned = toolsOwned;
 
-    const updatedProfile = await prisma.workerProfile.update({
-      where: { userId },
-      data: updateData
-    });
+    let updatedProfile;
+    if (!worker) {
+      updatedProfile = await prisma.workerProfile.create({
+        data: {
+          userId,
+          city: updateData.city || '',
+          state: updateData.state || '',
+          experience: updateData.experience || 0,
+          ...updateData
+        }
+      });
+    } else {
+      updatedProfile = await prisma.workerProfile.update({
+        where: { userId },
+        data: updateData
+      });
+    }
 
     return res.status(200).json({ message: 'Profile updated successfully', profile: updatedProfile });
   } catch (error) {
     console.error('Update Worker Profile Error:', error);
-    return res.status(500).json({ message: 'Failed to update profile' });
+    return res.status(500).json({ message: 'Failed to update profile: ' + (error.message || 'Unknown error') });
   }
 };
 

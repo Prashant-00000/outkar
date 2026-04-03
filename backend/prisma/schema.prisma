@@ -41,6 +41,12 @@ model WorkerProfile {
   isAvailable  Boolean  @default(true)
   bio          String?
   dailyWage    Int?     // expected wage in ₹
+  aadhaarNumber String? @unique
+  languages    String[]
+  workTypePref String?  // Daily, Contract, Full-time
+  accommodation Boolean @default(false)
+  toolsOwned   String[]
+  verified     Boolean  @default(false)
   applications JobApplication[]
 }
 
@@ -53,24 +59,33 @@ model EmployerProfile {
   city        String
   state       String
   logoUrl     String?
+  gstNumber   String?  @unique
+  panNumber   String?  @unique
+  industry    String?
+  companySize String?  // e.g. "1-10", "10-50"
+  verified    Boolean  @default(false)
   jobs        Job[]
 }
 
 model Job {
-  id           String   @id @default(cuid())
-  employerId   String
-  employer     EmployerProfile @relation(fields: [employerId], references: [id])
-  title        String
-  description  String
-  skillNeeded  String
-  city         String
-  state        String
-  wage         Int      // ₹ per day
-  duration     String   // e.g. "2 weeks", "3 months"
-  workersNeeded Int     @default(1)
-  status       JobStatus @default(OPEN)
-  createdAt    DateTime @default(now())
-  applications JobApplication[]
+  id            String   @id @default(cuid())
+  employerId    String
+  employer      EmployerProfile @relation(fields: [employerId], references: [id])
+  title         String
+  description   String
+  skillNeeded   String
+  city          String
+  state         String
+  wage          Int      // ₹ per day
+  duration      String   // e.g. "2 weeks", "3 months"
+  workersNeeded Int      @default(1)
+  status        JobStatus @default(OPEN)
+  requiredTools String[]
+  accommodation Boolean  @default(false)
+  lat           Float?
+  lng           Float?
+  createdAt     DateTime @default(now())
+  applications  JobApplication[]
 }
 
 enum JobStatus {

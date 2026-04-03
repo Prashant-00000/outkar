@@ -8,7 +8,7 @@ const createJobHandler = async (req, res) => {
       return res.status(403).json({ message: 'Only employers can post jobs' });
     }
 
-    const { title, description, skillNeeded, city, state, wage, duration, workersNeeded } = req.body;
+    const { title, description, skillNeeded, city, state, wage, duration, workersNeeded, requiredTools, accommodation } = req.body;
 
     const employer = await prisma.employerProfile.findUnique({ where: { userId } });
     
@@ -25,8 +25,10 @@ const createJobHandler = async (req, res) => {
         city,
         state,
         wage: parseInt(wage),
-        duration,
-        workersNeeded: parseInt(workersNeeded) || 1
+        duration: duration || 'Not specified',
+        workersNeeded: parseInt(workersNeeded) || 1,
+        requiredTools: requiredTools || [],
+        accommodation: accommodation || false
       }
     });
 

@@ -4,11 +4,13 @@ import api from '../services/api';
 import { Briefcase, User, MapPin, IndianRupee, Bell, History } from 'lucide-react';
 import SkeletonCard from '../components/common/SkeletonCard';
 import Badge from '../components/common/Badge';
+import WorkerProfileModal from '../components/worker/WorkerProfileModal';
 
 const WorkerDashboard = () => {
   const { user } = useAuth();
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
   useEffect(() => {
     // In a real app we'd fetch recommended jobs and stats based on user's skills
@@ -110,7 +112,7 @@ const WorkerDashboard = () => {
               </div>
             </div>
 
-            <button className="btn-secondary w-full flex items-center justify-center gap-2">
+            <button onClick={() => setIsProfileModalOpen(true)} className="btn-secondary w-full flex items-center justify-center gap-2">
               <User size={16} /> Edit Profile
             </button>
           </div>
@@ -201,6 +203,7 @@ const WorkerDashboard = () => {
           
         </div>
       </div>
+      <WorkerProfileModal isOpen={isProfileModalOpen} onClose={() => setIsProfileModalOpen(false)} worker={user?.worker} onUpdateSuccess={() => {}} />
     </div>
   );
 };

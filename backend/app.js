@@ -5,8 +5,10 @@ const helmet = require('helmet');
 const app = express();
 
 // Middleware
-app.use(helmet());
 app.use(cors());
+app.use(helmet({
+  crossOriginResourcePolicy: false,
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

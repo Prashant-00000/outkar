@@ -1,0 +1,7 @@
+{
+  "stack": "error: Failed to identify your database: A server error occurred. Please contact Prisma support if the problem persists.\n    at C:\\Users\\prash\\Desktop\\outkar\\backend\\node_modules\\pg-pool\\index.js:45:11\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async PrismaPgAdapter.performIO (C:\\Users\\prash\\Desktop\\outkar\\backend\\node_modules\\@prisma\\adapter-pg\\dist\\index.js:652:22)\n    at async PrismaPgAdapter.queryRaw (C:\\Users\\prash\\Desktop\\outkar\\backend\\node_modules\\@prisma\\adapter-pg\\dist\\index.js:602:30)\n    at async e.interpretNode (C:\\Users\\prash\\Desktop\\outkar\\backend\\node_modules\\@prisma\\client\\runtime\\client.js:11:44573)\n    at async e.interpretNode (C:\\Users\\prash\\Desktop\\outkar\\backend\\node_modules\\@prisma\\client\\runtime\\client.js:11:45017)\n    at async e.interpretNode (C:\\Users\\prash\\Desktop\\outkar\\backend\\node_modules\\@prisma\\client\\runtime\\client.js:11:46237)\n    at async e.run (C:\\Users\\prash\\Desktop\\outkar\\backend\\node_modules\\@prisma\\client\\runtime\\client.js:11:43287)\n    at async e.execute (C:\\Users\\prash\\Desktop\\outkar\\backend\\node_modules\\@prisma\\client\\runtime\\client.js:57:815)\n    at async jt.request (C:\\Users\\prash\\Desktop\\outkar\\backend\\node_modules\\@prisma\\client\\runtime\\client.js:58:2327)",
+  "message": "Failed to identify your database: A server error occurred. Please contact Prisma support if the problem persists.",
+  "length": 120,
+  "name": "error",
+  "clientVersion": "7.5.0"
+}

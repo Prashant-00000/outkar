@@ -98,32 +98,45 @@ const JobDetailPage = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-stone-50 border-2 border-stone-200 rounded mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4 p-4 bg-stone-50 border-2 border-stone-200 rounded mb-8">
+          {/* Location */}
           <div className="flex items-center gap-3">
-            <div className="bg-white p-2 border-2 border-stone-200 rounded shrink-0">
-              <MapPin size={24} className="text-primary"/>
-            </div>
+            <div className="bg-white p-2 border-2 border-stone-200 rounded shrink-0"><MapPin size={20} className="text-primary"/></div>
             <div>
               <div className="text-xs uppercase font-bold text-stone-500 tracking-wider">Location</div>
-              <div className="font-bold">{job.city}, {job.state}</div>
+              <div className="font-bold text-sm">{job.city}, {job.state}</div>
             </div>
           </div>
+          {/* Wage */}
           <div className="flex items-center gap-3">
-            <div className="bg-white p-2 border-2 border-stone-200 rounded shrink-0">
-              <IndianRupee size={24} className="text-green-600"/>
-            </div>
+            <div className="bg-white p-2 border-2 border-stone-200 rounded shrink-0"><IndianRupee size={20} className="text-green-600"/></div>
             <div>
               <div className="text-xs uppercase font-bold text-stone-500 tracking-wider">Daily Wage</div>
-              <div className="font-bold text-lg text-green-700">₹{job.wage}</div>
+              <div className="font-bold text-sm text-green-700">₹{job.wage}</div>
             </div>
           </div>
+          {/* Skill */}
           <div className="flex items-center gap-3">
-            <div className="bg-white p-2 border-2 border-stone-200 rounded shrink-0">
-              <Briefcase size={24} className="text-accent"/>
-            </div>
+            <div className="bg-white p-2 border-2 border-stone-200 rounded shrink-0"><Briefcase size={20} className="text-accent"/></div>
             <div>
               <div className="text-xs uppercase font-bold text-stone-500 tracking-wider">Skill Required</div>
-              <div className="font-bold">{job.skillNeeded}</div>
+              <div className="font-bold text-sm">{job.skillNeeded}</div>
+            </div>
+          </div>
+          {/* Duration */}
+          <div className="flex items-center gap-3">
+            <div className="bg-white p-2 border-2 border-stone-200 rounded shrink-0"><Clock size={20} className="text-primary"/></div>
+            <div>
+              <div className="text-xs uppercase font-bold text-stone-500 tracking-wider">Duration</div>
+              <div className="font-bold text-sm">{job.duration || 'Not specified'}</div>
+            </div>
+          </div>
+          {/* Workers */}
+          <div className="flex items-center gap-3">
+            <div className="bg-white p-2 border-2 border-stone-200 rounded shrink-0"><UserCircle size={20} className="text-stone-600"/></div>
+            <div>
+              <div className="text-xs uppercase font-bold text-stone-500 tracking-wider">Workers Needed</div>
+              <div className="font-bold text-sm">{job.workersNeeded || 1} Person(s)</div>
             </div>
           </div>
         </div>
@@ -138,17 +151,22 @@ const JobDetailPage = () => {
             </p>
           </section>
 
-          {job.requirements && job.requirements.length > 0 && (
+          {((job.requiredTools && job.requiredTools.length > 0) || job.accommodation) && (
             <section>
               <h2 className="text-2xl font-display font-bold mb-4 flex items-center gap-2">
-                <CheckCircle size={24} className="text-primary"/> Requirements
+                <CheckCircle size={24} className="text-primary"/> Requirements & Perks
               </h2>
               <ul className="space-y-2">
-                {job.requirements.map((req, i) => (
+                {job.requiredTools && job.requiredTools.map((tool, i) => (
                   <li key={i} className="flex items-start gap-2 text-stone-700 font-medium">
-                    <span className="text-primary mt-1">•</span> {req}
+                    <span className="text-primary mt-1">•</span> Must bring: {tool}
                   </li>
                 ))}
+                {job.accommodation && (
+                  <li className="flex items-start gap-2 text-stone-700 font-medium">
+                    <span className="text-green-600 mt-1">•</span> <span className="font-bold text-green-700">Accommodation provided</span>
+                  </li>
+                )}
               </ul>
             </section>
           )}

@@ -5,11 +5,13 @@ import api from '../services/api';
 import { Building2, Plus, Users, Briefcase, MapPin, IndianRupee } from 'lucide-react';
 import SkeletonCard from '../components/common/SkeletonCard';
 import Badge from '../components/common/Badge';
+import EmployerProfileModal from '../components/employer/EmployerProfileModal';
 
 const EmployerDashboard = () => {
   const { user } = useAuth();
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
   useEffect(() => {
     const fetchDashboard = async () => {
@@ -95,7 +97,7 @@ const EmployerDashboard = () => {
               </div>
             </div>
 
-            <button className="btn-secondary w-full">
+            <button onClick={() => setIsProfileModalOpen(true)} className="btn-secondary w-full">
               Edit Company Profile
             </button>
           </div>
@@ -147,6 +149,7 @@ const EmployerDashboard = () => {
           </div>
         </div>
       </div>
+      <EmployerProfileModal isOpen={isProfileModalOpen} onClose={() => setIsProfileModalOpen(false)} employer={user?.employer} onUpdateSuccess={() => {}} />
     </div>
   );
 };

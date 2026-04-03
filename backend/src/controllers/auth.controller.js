@@ -32,7 +32,11 @@ const verifyOtpHandler = async (req, res) => {
 
     // Check if user exists
     let user = await prisma.user.findUnique({
-      where: { phone }
+      where: { phone },
+      include: {
+        worker: true,
+        employer: true
+      }
     });
 
     let isNewUser = false;
@@ -53,15 +57,17 @@ const verifyOtpHandler = async (req, res) => {
       
       // Create empty profile based on role to satisfy relations
       if (role === 'WORKER') {
-        await prisma.workerProfile.create({
+        user.worker = await prisma.workerProfile.create({
           data: {
             userId: user.id,
             city: '',
             state: '',
+            experience: 0,
+            skills: []
           }
         });
       } else if (role === 'EMPLOYER') {
-        await prisma.employerProfile.create({
+        user.employer = await prisma.employerProfile.create({
           data: {
             userId: user.id,
             type: 'Individual',

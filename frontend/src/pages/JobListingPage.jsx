@@ -137,6 +137,8 @@ const JobListingPage = () => {
                   <div className="flex flex-wrap gap-4 text-sm font-medium text-stone-600 mb-4 bg-stone-50 p-3 border-l-4 border-stone-300">
                     <span className="flex items-center gap-1"><MapPin size={16} className="text-darkBase"/> {job.city}, {job.state}</span>
                     <span className="flex items-center gap-1"><IndianRupee size={16} className="text-darkBase"/> {job.wage}/day</span>
+                    <span className="flex items-center gap-1 font-bold">{job.duration || 'Not specified'}</span>
+                    <span className="flex items-center gap-1">{job.workersNeeded || 1} Workers req.</span>
                   </div>
                   
                   <p className="text-stone-600 text-sm line-clamp-2 md:line-clamp-3 mb-4">

@@ -37,15 +37,11 @@ const getEmployerByIdHandler = async (req, res) => {
 const updateEmployerProfileHandler = async (req, res) => {
   try {
     const { userId } = req.user;
-    const { companyName, type, city, state, logoUrl } = req.body;
+    const { companyName, type, city, state, logoUrl, gstNumber, panNumber, industry, companySize } = req.body;
 
     let employer = await prisma.employerProfile.findUnique({
       where: { userId }
     });
-
-    if (!employer) {
-      return res.status(404).json({ message: 'Employer profile not found' });
-    }
 
     const updateData = {};
     if (companyName !== undefined) updateData.companyName = companyName;
@@ -53,11 +49,28 @@ const updateEmployerProfileHandler = async (req, res) => {
     if (city) updateData.city = city;
     if (state) updateData.state = state;
     if (logoUrl) updateData.logoUrl = logoUrl;
+    if (gstNumber) updateData.gstNumber = gstNumber;
+    if (panNumber) updateData.panNumber = panNumber;
+    if (industry) updateData.industry = industry;
+    if (companySize) updateData.companySize = companySize;
 
-    const updatedProfile = await prisma.employerProfile.update({
-      where: { userId },
-      data: updateData
-    });
+    let updatedProfile;
+    if (!employer) {
+      updatedProfile = await prisma.employerProfile.create({
+        data: {
+          userId,
+          type: updateData.type || 'Individual',
+          city: updateData.city || '',
+          state: updateData.state || '',
+          ...updateData
+        }
+      });
+    } else {
+      updatedProfile = await prisma.employerProfile.update({
+        where: { userId },
+        data: updateData
+      });
+    }
 
     return res.status(200).json({ message: 'Profile updated successfully', profile: updatedProfile });
   } catch (error) {
