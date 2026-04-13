@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
-import { User, MapPin, Briefcase, IndianRupee, Search, Filter } from 'lucide-react';
+import { User, MapPin, Briefcase, IndianRupee, Search, Filter, CheckCircle } from 'lucide-react';
 import Badge from '../components/common/Badge';
+import { MAJOR_CITIES } from '../utils/constants';
 import RatingStars from '../components/common/RatingStars';
 import SkeletonCard from '../components/common/SkeletonCard';
 
@@ -12,7 +13,10 @@ const WorkerListingPage = () => {
   
   const [filters, setFilters] = useState({
     city: '',
-    skill: ''
+    skill: '',
+    experience: '',
+    minRating: '',
+    verified: false
   });
 
   const fetchWorkers = async () => {
@@ -21,6 +25,9 @@ const WorkerListingPage = () => {
       const queryParams = new URLSearchParams();
       if (filters.city) queryParams.append('city', filters.city);
       if (filters.skill) queryParams.append('skill', filters.skill);
+      if (filters.experience) queryParams.append('experience', filters.experience);
+      if (filters.minRating) queryParams.append('minRating', filters.minRating);
+      if (filters.verified) queryParams.append('verified', 'true');
 
       const res = await api.get(`/workers?${queryParams.toString()}`);
       setWorkers(res.data.workers);
@@ -36,7 +43,8 @@ const WorkerListingPage = () => {
   }, [filters]);
 
   const handleFilterChange = (e) => {
-    setFilters({ ...filters, [e.target.name]: e.target.value });
+    const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    setFilters({ ...filters, [e.target.name]: value });
   };
 
   return (
@@ -53,15 +61,16 @@ const WorkerListingPage = () => {
             <div>
               <label className="block text-xs font-bold text-darkBase uppercase mb-2">Location</label>
               <div className="relative">
-                <MapPin size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
-                <input
-                  type="text"
+                <MapPin size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" />
+                <select
                   name="city"
-                  placeholder="Enter city..."
                   value={filters.city}
                   onChange={handleFilterChange}
-                  className="input-industrial pl-9 py-2 text-sm"
-                />
+                  className="input-industrial pl-9 py-2 text-sm bg-white"
+                >
+                  <option value="">Any City</option>
+                  {MAJOR_CITIES.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
               </div>
             </div>
 
@@ -82,6 +91,50 @@ const WorkerListingPage = () => {
                 <option value="Helper">Helper</option>
               </select>
             </div>
+
+            <div>
+              <label className="block text-xs font-bold text-darkBase uppercase mb-2">Min Experience (Yrs)</label>
+              <input
+                type="number"
+                name="experience"
+                placeholder="e.g. 2"
+                min="0"
+                value={filters.experience}
+                onChange={handleFilterChange}
+                className="input-industrial py-2 text-sm bg-white"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-darkBase uppercase mb-2">Min Rating</label>
+              <select
+                name="minRating"
+                value={filters.minRating}
+                onChange={handleFilterChange}
+                className="input-industrial py-2 text-sm bg-white"
+              >
+                <option value="">Any Rating</option>
+                <option value="1">1 Star & Up</option>
+                <option value="2">2 Stars & Up</option>
+                <option value="3">3 Stars & Up</option>
+                <option value="4">4 Stars & Up</option>
+                <option value="5">5 Stars Only</option>
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2 pt-2 border-t-2 border-stone-200">
+              <input 
+                type="checkbox" 
+                id="verified" 
+                name="verified"
+                checked={filters.verified}
+                onChange={handleFilterChange} 
+                className="w-4 h-4 text-primary"
+              />
+              <label htmlFor="verified" className="text-sm font-bold flex items-center gap-1 cursor-pointer">
+                Verified Only <CheckCircle size={14} className="text-green-600"/>
+              </label>
+            </div>
           </div>
         </div>
       </div>
@@ -91,7 +144,7 @@ const WorkerListingPage = () => {
         <div className="flex justify-between items-end border-b-4 border-primary pb-4">
           <div>
              <h1 className="text-4xl font-display font-bold mb-2">Hire Skilled Workers</h1>
-             <p className="text-stone-500 font-medium">{workers.length} verified professionals available</p>
+             <p className="text-stone-500 font-medium">{workers.length} professionals available</p>
           </div>
         </div>
 
@@ -114,10 +167,15 @@ const WorkerListingPage = () => {
                       <User size={32} className="m-auto h-full text-stone-400" />
                     )}
                   </div>
-                  <div>
-                     <Link to={`/workers/${worker.userId}`} className="font-bold text-xl font-display hover:text-primary transition-colors hover:underline">
-                        {worker.user.name}
+                  <div className="flex-grow">
+                     <Link to={`/workers/${worker.userId}`} className="font-bold text-xl font-display hover:text-primary transition-colors hover:underline flex items-center gap-1">
+                        {worker.user.name} 
+                        {worker.verificationStatus === 'VERIFIED' && <CheckCircle size={16} className="text-green-600" title="Verified Worker"/>}
                      </Link>
+                     <div className="flex items-center gap-1 mb-1">
+                       <RatingStars rating={worker.averageRating} size={14} />
+                       <span className="text-xs font-bold text-stone-600 ml-1">{worker.averageRating > 0 ? worker.averageRating : 'New'}</span>
+                     </div>
                      <div className="flex gap-2 items-center text-sm font-bold text-stone-500 mb-1">
                         <MapPin size={14}/> {worker.city}
                      </div>
@@ -134,7 +192,7 @@ const WorkerListingPage = () => {
                    </div>
                    <div className="bg-stone-50 border-2 border-stone-100 p-2 text-center rounded">
                       <div className="text-xs font-bold text-stone-500 uppercase">Daily Wage</div>
-                      <div className="font-bold text-green-700">₹{worker.dailyWage}</div>
+                      <div className="font-bold text-green-700">₹{worker.dailyWage || 'N/A'}</div>
                    </div>
                 </div>
 
@@ -147,7 +205,7 @@ const WorkerListingPage = () => {
                   )}
                 </div>
 
-                <Link to={`/workers/${worker.userId}`} className="btn-secondary text-center mt-auto w-full">
+                <Link to={`/workers/${worker.userId}`} className="btn-secondary text-center mt-auto w-full border-t-2 border-stone-200 !bg-stone-50 hover:!bg-stone-200 hover:text-darkBase">
                   View Full Profile
                 </Link>
               </div>
@@ -159,7 +217,7 @@ const WorkerListingPage = () => {
             <h3 className="text-xl font-bold mb-2 font-display">No workers found</h3>
             <p className="text-stone-500 mb-6">Try adjusting your filters or location to discover more talent.</p>
             <button 
-              onClick={() => setFilters({city: '', skill: ''})}
+              onClick={() => setFilters({city: '', skill: '', experience: '', minRating: '', verified: false})}
               className="btn-secondary"
             >
               Clear Filters

@@ -4,6 +4,7 @@ import api from '../services/api';
 import { Briefcase, MapPin, IndianRupee, Search, Filter } from 'lucide-react';
 import Badge from '../components/common/Badge';
 import SkeletonCard from '../components/common/SkeletonCard';
+import { MAJOR_CITIES } from '../utils/constants';
 
 const JobListingPage = () => {
   const [jobs, setJobs] = useState([]);
@@ -54,15 +55,16 @@ const JobListingPage = () => {
             <div>
               <label className="block text-xs font-bold text-darkBase uppercase mb-2">Location</label>
               <div className="relative">
-                <MapPin size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
-                <input
-                  type="text"
+                <MapPin size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" />
+                <select
                   name="city"
-                  placeholder="Enter city..."
                   value={filters.city}
                   onChange={handleFilterChange}
-                  className="input-industrial pl-9 py-2 text-sm"
-                />
+                  className="input-industrial pl-9 py-2 text-sm bg-white"
+                >
+                  <option value="">Any City</option>
+                  {MAJOR_CITIES.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
               </div>
             </div>
 

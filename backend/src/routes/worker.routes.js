@@ -12,4 +12,7 @@ router.get('/:id', workerController.getWorkerByIdHandler);
 // Protected route to update own profile
 router.put('/profile', authMiddleware.verifyToken, workerController.updateWorkerProfileHandler);
 
+// Protected route to update worker verification status
+router.put('/:id/verify-status', authMiddleware.verifyToken, workerController.updateWorkerVerificationStatusHandler);
+
 module.exports = router;

@@ -43,3 +43,5 @@ app.use((err, req, res, next) => {
 });
 
 module.exports = app;
+// Trigger nodemon restart for new Prisma Client
+// Trigger 2

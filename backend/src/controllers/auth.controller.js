@@ -1,82 +1,123 @@
-const { sendOTP, verifyOTP } = require('../services/otp.service');
 const prisma = require('../utils/prisma');
 const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
 
-const sendOtpHandler = async (req, res) => {
+const registerHandler = async (req, res) => {
   try {
-    const { phone } = req.body;
-    
-    if (!phone) {
-      return res.status(400).json({ message: 'Phone number is required' });
+    const { name, email, phone, address, password, role, jobType, experience, availability } = req.body;
+
+    if (!name || !email || !phone || !password || !role) {
+      return res.status(400).json({ message: 'Name, email, phone, password, and role are required' });
     }
 
-    await sendOTP(phone);
-    
-    return res.status(200).json({ message: 'OTP sent successfully' });
-  } catch (error) {
-    console.error('Send OTP Error:', error);
-    return res.status(500).json({ message: 'Failed to send OTP' });
-  }
-};
+    // Check if user already exists
+    const existingUser = await prisma.user.findFirst({
+      where: {
+        OR: [{ email }, { phone }]
+      }
+    });
 
-const verifyOtpHandler = async (req, res) => {
-  try {
-    const { phone, otp, role, name } = req.body; // role and name needed if new user
-
-    if (!phone || !otp) {
-      return res.status(400).json({ message: 'Phone and OTP are required' });
+    if (existingUser) {
+      return res.status(400).json({ message: 'User with this email or phone already exists' });
     }
 
-    // Verify OTP
-    await verifyOTP(phone, otp);
+    // Hash password
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
 
-    // Check if user exists
-    let user = await prisma.user.findUnique({
-      where: { phone },
+    // Create User
+    const user = await prisma.user.create({
+      data: {
+        name,
+        email,
+        phone,
+        password: hashedPassword,
+        address: address || null,
+        role
+      }
+    });
+
+    // Create Profile depending on role
+    if (role === 'WORKER') {
+      await prisma.workerProfile.create({
+        data: {
+          userId: user.id,
+          city: address || '',
+          state: '',
+          experience: experience ? parseInt(experience) : 0,
+          skills: jobType ? [jobType] : [],
+          isAvailable: availability === undefined ? true : availability
+        }
+      });
+    } else if (role === 'EMPLOYER') {
+      await prisma.employerProfile.create({
+        data: {
+          userId: user.id,
+          type: 'Individual',
+          city: address || '',
+          state: '',
+        }
+      });
+    }
+
+    // Fetch the newly created user with profile to return
+    const userWithProfile = await prisma.user.findUnique({
+      where: { id: user.id },
       include: {
         worker: true,
         employer: true
       }
     });
 
-    let isNewUser = false;
+    // Generate JWT
+    const token = jwt.sign(
+      { userId: user.id, role: user.role },
+      process.env.JWT_SECRET || 'development_secret_key_123',
+      { expiresIn: '7d' }
+    );
 
-    // If new user, create them (role must be provided)
+    return res.status(201).json({
+      message: 'Account created successfully',
+      token,
+      user: userWithProfile
+    });
+
+  } catch (error) {
+    console.error('Registration Error:', error);
+    return res.status(500).json({ message: error.message || 'Failed to create account', internal: true });
+  }
+};
+
+const loginHandler = async (req, res) => {
+  try {
+    const { identifier, password } = req.body; // identifier can be email or phone
+
+    if (!identifier || !password) {
+      return res.status(400).json({ message: 'Email/Phone and password are required' });
+    }
+
+    // Find User
+    const user = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { email: identifier },
+          { phone: identifier }
+        ]
+      },
+      include: {
+        worker: true,
+        employer: true
+      }
+    });
+
     if (!user) {
-      if (!role) {
-        return res.status(400).json({ message: 'Role is required for new users', requireRole: true });
-      }
+      return res.status(400).json({ message: 'Invalid credentials' });
+    }
 
-      user = await prisma.user.create({
-        data: {
-          phone,
-          name: name || 'User', // default name if none provided
-          role
-        }
-      });
-      
-      // Create empty profile based on role to satisfy relations
-      if (role === 'WORKER') {
-        user.worker = await prisma.workerProfile.create({
-          data: {
-            userId: user.id,
-            city: '',
-            state: '',
-            experience: 0,
-            skills: []
-          }
-        });
-      } else if (role === 'EMPLOYER') {
-        user.employer = await prisma.employerProfile.create({
-          data: {
-            userId: user.id,
-            type: 'Individual',
-            city: '',
-            state: '',
-          }
-        });
-      }
-      isNewUser = true;
+    // Check Password
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+      return res.status(400).json({ message: 'Invalid credentials' });
     }
 
     // Generate JWT
@@ -87,18 +128,14 @@ const verifyOtpHandler = async (req, res) => {
     );
 
     return res.status(200).json({
-      message: 'OTP verified successfully',
+      message: 'Logged in successfully',
       token,
-      user,
-      isNewUser
+      user
     });
 
   } catch (error) {
-    console.error('Verify OTP Error:', error);
-    if (error.message === 'OTP expired or invalid' || error.message === 'Incorrect OTP') {
-      return res.status(400).json({ message: error.message });
-    }
-    return res.status(500).json({ message: 'Failed to verify OTP' });
+    console.error('Login Error:', error);
+    return res.status(500).json({ message: 'Failed to log in' });
   }
 };
 
@@ -118,7 +155,10 @@ const getMeHandler = async (req, res) => {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    return res.status(200).json({ user });
+    // Don't send password back
+    const { password, ...userWithoutPassword } = user;
+
+    return res.status(200).json({ user: userWithoutPassword });
   } catch (error) {
     console.error('Get Me Error:', error);
     return res.status(500).json({ message: 'Failed to fetch user profile' });
@@ -126,7 +166,7 @@ const getMeHandler = async (req, res) => {
 };
 
 module.exports = {
-  sendOtpHandler,
-  verifyOtpHandler,
+  registerHandler,
+  loginHandler,
   getMeHandler
 };

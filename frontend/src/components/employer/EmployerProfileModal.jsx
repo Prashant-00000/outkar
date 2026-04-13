@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { INDIAN_STATES, MAJOR_CITIES } from '../../utils/constants';
 
 const EmployerProfileModal = ({ isOpen, onClose, employer, onUpdateSuccess }) => {
   const { updateAuthData, user } = useAuth();
@@ -13,8 +14,7 @@ const EmployerProfileModal = ({ isOpen, onClose, employer, onUpdateSuccess }) =>
     companySize: employer?.companySize || '1-10',
     city: employer?.city || '',
     state: employer?.state || '',
-    gstNumber: employer?.gstNumber || '',
-    panNumber: employer?.panNumber || ''
+    gstNumber: employer?.gstNumber || ''
   });
   
   const [loading, setLoading] = useState(false);
@@ -90,12 +90,19 @@ const EmployerProfileModal = ({ isOpen, onClose, employer, onUpdateSuccess }) =>
             </div>
 
             <div>
-              <label className="block font-bold mb-2">City</label>
-              <input type="text" name="city" value={formData.city} onChange={handleChange} className="input-industrial w-full" required />
-            </div>
-            <div>
               <label className="block font-bold mb-2">State</label>
-              <input type="text" name="state" value={formData.state} onChange={handleChange} className="input-industrial w-full" required />
+              <select name="state" value={formData.state} onChange={handleChange} className="input-industrial w-full" required>
+                <option value="">Select State</option>
+                {INDIAN_STATES.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            
+            <div>
+              <label className="block font-bold mb-2">City</label>
+              <select name="city" value={formData.city} onChange={handleChange} className="input-industrial w-full" required>
+                <option value="">Select City</option>
+                {MAJOR_CITIES.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
             </div>
 
             <div>
@@ -103,14 +110,9 @@ const EmployerProfileModal = ({ isOpen, onClose, employer, onUpdateSuccess }) =>
               <input type="text" name="industry" value={formData.industry} onChange={handleChange} className="input-industrial w-full" placeholder="e.g. Construction, Plumbing" />
             </div>
 
-            <div>
+            <div className="md:col-span-2">
               <label className="block font-bold mb-2">GST Number</label>
               <input type="text" name="gstNumber" value={formData.gstNumber} onChange={handleChange} className="input-industrial w-full" placeholder="15-digit GSTIN" />
-            </div>
-
-            <div className="md:col-span-2">
-              <label className="block font-bold mb-2">PAN Number</label>
-              <input type="text" name="panNumber" value={formData.panNumber} onChange={handleChange} className="input-industrial w-full" placeholder="10-digit PAN" />
             </div>
           </div>
 

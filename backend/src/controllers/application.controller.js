@@ -1,4 +1,5 @@
 const prisma = require('../utils/prisma');
+const { getIo } = require('../utils/socket');
 
 const applyForJobHandler = async (req, res) => {
   try {
@@ -28,8 +29,26 @@ const applyForJobHandler = async (req, res) => {
       data: {
         jobId,
         workerId: worker.id,
+      },
+      include: {
+        job: {
+          include: {
+            employer: true
+          }
+        }
       }
     });
+
+    // Emitting notification to Employer
+    try {
+      const io = getIo();
+      io.to(application.job.employer.userId).emit('new_job_request', { 
+        jobId: application.jobId, 
+        message: 'New worker applied to your job' 
+      });
+    } catch (e) {
+      console.log('Socket not initialized or failed to emit');
+    }
 
     return res.status(201).json({ message: 'Applied successfully', application });
   } catch (error) {
@@ -114,7 +133,7 @@ const updateApplicationStatusHandler = async (req, res) => {
     // Verify employer owns the job of this application
     const application = await prisma.jobApplication.findUnique({
       where: { id },
-      include: { job: true }
+      include: { job: true, worker: true }
     });
 
     if (!application || application.job.employerId !== employer.id) {
@@ -126,8 +145,17 @@ const updateApplicationStatusHandler = async (req, res) => {
       data: { status }
     });
 
-    // If status is HIRED, we could potentially update job status to FILLED if workersNeeded is reached
-    // That's more advanced logic, keeping it simple for now or you can do a check here.
+    // Emit notification to worker
+    try {
+      const io = getIo();
+      io.to(application.worker.userId).emit('application_status_changed', { 
+        jobId: application.jobId, 
+        status, 
+        message: `Your application status was updated to ${status}` 
+      });
+    } catch (e) {
+      console.log('Socket not initialized or failed to emit');
+    }
 
     return res.status(200).json({ message: 'Application status updated', application: updatedApplication });
   } catch (error) {

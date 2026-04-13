@@ -3,7 +3,7 @@ const prisma = require('../utils/prisma');
 
 const getWorkersHandler = async (req, res) => {
   try {
-    const { skill, city, state } = req.query;
+    const { skill, city, state, experience, verified, minRating } = req.query;
 
     let whereClause = {
       isAvailable: true
@@ -23,6 +23,14 @@ const getWorkersHandler = async (req, res) => {
       whereClause.state = { contains: state, mode: 'insensitive' };
     }
 
+    if (experience) {
+      whereClause.experience = { gte: parseInt(experience) };
+    }
+
+    if (verified === 'true') {
+      whereClause.verificationStatus = 'VERIFIED';
+    }
+
     const workers = await prisma.workerProfile.findMany({
       where: whereClause,
       include: {
@@ -35,7 +43,24 @@ const getWorkersHandler = async (req, res) => {
       }
     });
 
-    return res.status(200).json({ workers });
+    let mappedWorkers = workers.map(w => {
+      const ratings = w.user.receivedRatings || [];
+      const averageRating = ratings.length > 0 
+        ? ratings.reduce((acc, curr) => acc + curr.score, 0) / ratings.length 
+        : 0;
+      
+      return {
+        ...w,
+        averageRating: parseFloat(averageRating.toFixed(1))
+      };
+    });
+
+    if (minRating) {
+      const minR = parseFloat(minRating);
+      mappedWorkers = mappedWorkers.filter(w => w.averageRating >= minR);
+    }
+
+    return res.status(200).json({ workers: mappedWorkers });
   } catch (error) {
     console.error('Get Workers Error:', error);
     return res.status(500).json({ message: 'Failed to fetch workers' });
@@ -126,8 +151,49 @@ const updateWorkerProfileHandler = async (req, res) => {
   }
 };
 
+const { getIo } = require('../utils/socket');
+
+const updateWorkerVerificationStatusHandler = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body; // PENDING, VERIFIED, REJECTED
+
+    const validStatuses = ['PENDING', 'VERIFIED', 'REJECTED', 'UNVERIFIED'];
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({ message: 'Invalid verification status' });
+    }
+
+    const worker = await prisma.workerProfile.findUnique({
+      where: { userId: id }
+    });
+
+    if (!worker) {
+      return res.status(404).json({ message: 'Worker not found' });
+    }
+
+    const updatedProfile = await prisma.workerProfile.update({
+      where: { userId: id },
+      data: { verificationStatus: status }
+    });
+
+    // Notify user via Socket
+    try {
+      const io = getIo();
+      io.to(id).emit('verification_status_updated', { status });
+    } catch (e) {
+      console.log('Socket not initialized or failed to emit');
+    }
+
+    return res.status(200).json({ message: `Worker verification status updated to ${status}`, profile: updatedProfile });
+  } catch (error) {
+    console.error('Update Worker Verification Error:', error);
+    return res.status(500).json({ message: 'Failed to update verification status' });
+  }
+};
+
 module.exports = {
   getWorkersHandler,
   getWorkerByIdHandler,
-  updateWorkerProfileHandler
+  updateWorkerProfileHandler,
+  updateWorkerVerificationStatusHandler
 };

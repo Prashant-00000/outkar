@@ -2,12 +2,17 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
 import { ArrowLeft, Briefcase } from 'lucide-react';
+import { INDIAN_STATES, MAJOR_CITIES } from '../utils/constants';
+import LocationInput from '../components/common/LocationInput';
 
 const PostJobPage = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   
+  const [availableStates, setAvailableStates] = useState([...INDIAN_STATES]);
+  const [availableCities, setAvailableCities] = useState([...MAJOR_CITIES]);
+
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -20,6 +25,24 @@ const PostJobPage = () => {
     workersNeeded: 1,
     accommodation: false
   });
+
+  const handleLocationFetch = (data) => {
+    let newCity = data.city;
+    let newState = data.state;
+
+    if (newState) {
+      setAvailableStates(prev => prev.includes(newState) ? prev : [...prev, newState].sort());
+    }
+    if (newCity) {
+      setAvailableCities(prev => prev.includes(newCity) ? prev : [...prev, newCity].sort());
+    }
+
+    setFormData(prev => ({
+       ...prev,
+       city: newCity || prev.city,
+       state: newState || prev.state
+    }));
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -131,30 +154,36 @@ const PostJobPage = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-sm font-bold text-darkBase mb-2">City</label>
-              <input
-                type="text"
-                name="city"
-                required
-                className="input-industrial"
-                placeholder="e.g. Mumbai"
-                value={formData.city}
-                onChange={handleChange}
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-bold text-darkBase mb-2">State</label>
-              <input
-                type="text"
-                name="state"
-                required
-                className="input-industrial"
-                placeholder="e.g. Maharashtra"
-                value={formData.state}
-                onChange={handleChange}
-              />
+          <div className="mb-6 border-b-2 border-stone-100 pb-6">
+            <label className="block text-sm font-bold text-darkBase mb-2">Location Setup</label>
+            <LocationInput onLocationFetch={handleLocationFetch} className="mb-4" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-bold text-darkBase mb-2">State</label>
+                <select
+                  name="state"
+                  required
+                  className="input-industrial bg-white w-full"
+                  value={formData.state}
+                  onChange={handleChange}
+                >
+                  <option value="" disabled>Select State</option>
+                  {availableStates.map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-darkBase mb-2">City</label>
+                <select
+                  name="city"
+                  required
+                  className="input-industrial bg-white w-full"
+                  value={formData.city}
+                  onChange={handleChange}
+                >
+                  <option value="" disabled>Select City</option>
+                  {availableCities.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
             </div>
           </div>
 

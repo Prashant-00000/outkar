@@ -1,25 +1,27 @@
 import React, { useState } from 'react';
-import { X } from 'lucide-react';
+import { X, Plus, Trash2 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { INDIAN_STATES, MAJOR_CITIES } from '../../utils/constants';
 
 const WorkerProfileModal = ({ isOpen, onClose, worker, onUpdateSuccess }) => {
   const { updateAuthData, user } = useAuth();
   
   const [formData, setFormData] = useState({
-    skills: worker?.skills?.join(', ') || '',
+    skills: worker?.skills || [],
     experience: worker?.experience || 0,
     city: worker?.city || '',
     state: worker?.state || '',
+    isAvailable: worker?.isAvailable ?? true,
+    bio: worker?.bio || '',
     dailyWage: worker?.dailyWage || '',
-    aadhaarNumber: worker?.aadhaarNumber || '',
-    languages: worker?.languages?.join(', ') || '',
+    languages: worker?.languages || [],
     workTypePref: worker?.workTypePref || 'Daily',
-    accommodation: worker?.accommodation || false,
-    toolsOwned: worker?.toolsOwned?.join(', ') || '',
-    bio: worker?.bio || ''
+    accommodation: worker?.accommodation ?? false,
+    toolsOwned: worker?.toolsOwned || []
   });
-  
+
+  const [newSkill, setNewSkill] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -33,24 +35,32 @@ const WorkerProfileModal = ({ isOpen, onClose, worker, onUpdateSuccess }) => {
     }));
   };
 
+  const handleAddSkill = () => {
+    if (newSkill.trim() && !formData.skills.includes(newSkill.trim())) {
+      setFormData(prev => ({
+        ...prev,
+        skills: [...prev.skills, newSkill.trim()]
+      }));
+      setNewSkill('');
+    }
+  };
+
+  const handleRemoveSkill = (skillToRemove) => {
+    setFormData(prev => ({
+      ...prev,
+      skills: prev.skills.filter(s => s !== skillToRemove)
+    }));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError('');
 
     try {
-      const payload = {
-        ...formData,
-        skills: formData.skills.split(',').map(s => s.trim()).filter(Boolean),
-        languages: formData.languages.split(',').map(s => s.trim()).filter(Boolean),
-        toolsOwned: formData.toolsOwned.split(',').map(s => s.trim()).filter(Boolean),
-        experience: Number(formData.experience),
-        dailyWage: formData.dailyWage ? Number(formData.dailyWage) : null
-      };
-
-      const res = await api.put('/workers/profile', payload);
+      const res = await api.put('/workers/profile', formData);
       
-      // Update local auth context if needed
+      // Update global user state
       if (updateAuthData && res.data.profile) {
         updateAuthData({ ...user, worker: res.data.profile });
       }
@@ -79,38 +89,60 @@ const WorkerProfileModal = ({ isOpen, onClose, worker, onUpdateSuccess }) => {
             <div className="bg-red-50 text-red-600 p-4 border-2 border-red-200 font-bold">{error}</div>
           )}
 
+          {/* Skills Section */}
+          <div className="space-y-4">
+            <label className="block font-bold">Your Skills / Trades</label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newSkill}
+                onChange={(e) => setNewSkill(e.target.value)}
+                placeholder="e.g. Mason, Plumber, Painter"
+                className="input-industrial flex-grow"
+                onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddSkill())}
+              />
+              <button type="button" onClick={handleAddSkill} className="btn-secondary flex items-center shrink-0">
+                <Plus size={20} /> Add
+              </button>
+            </div>
+            {formData.skills.length > 0 && (
+              <div className="flex flex-wrap gap-2 pt-2">
+                {formData.skills.map(skill => (
+                  <div key={skill} className="bg-stone-100 border-2 border-stone-200 px-3 py-1 flex items-center gap-2 rounded">
+                    <span className="font-bold text-sm">{skill}</span>
+                    <button type="button" onClick={() => handleRemoveSkill(skill)} className="text-red-500 hover:text-red-700">
+                      <X size={16} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block font-bold mb-2">City</label>
-              <input type="text" name="city" value={formData.city} onChange={handleChange} className="input-industrial w-full" required />
-            </div>
-            <div>
-              <label className="block font-bold mb-2">State</label>
-              <input type="text" name="state" value={formData.state} onChange={handleChange} className="input-industrial w-full" required />
-            </div>
-
-            <div>
-              <label className="block font-bold mb-2">Experience (Years)</label>
-              <input type="number" name="experience" value={formData.experience} onChange={handleChange} className="input-industrial w-full" />
+              <label className="block font-bold mb-2">Years of Experience</label>
+              <input type="number" name="experience" min="0" value={formData.experience} onChange={handleChange} className="input-industrial w-full" />
             </div>
             <div>
               <label className="block font-bold mb-2">Expected Daily Wage (₹)</label>
-              <input type="number" name="dailyWage" value={formData.dailyWage} onChange={handleChange} className="input-industrial w-full" />
-            </div>
-
-            <div className="md:col-span-2">
-              <label className="block font-bold mb-2">Skills (comma separated)</label>
-              <input type="text" name="skills" value={formData.skills} onChange={handleChange} className="input-industrial w-full" placeholder="e.g. Mason, Plumber, Painter" />
-            </div>
-
-            <div className="md:col-span-2">
-              <label className="block font-bold mb-2">Languages (comma separated)</label>
-              <input type="text" name="languages" value={formData.languages} onChange={handleChange} className="input-industrial w-full" placeholder="e.g. Hindi, Tamil, English" />
+              <input type="number" name="dailyWage" min="0" value={formData.dailyWage} onChange={handleChange} className="input-industrial w-full" />
             </div>
 
             <div>
-              <label className="block font-bold mb-2">Aadhaar Number <span className="text-xs font-normal text-stone-500">(Private)</span></label>
-              <input type="text" name="aadhaarNumber" value={formData.aadhaarNumber} onChange={handleChange} className="input-industrial w-full" placeholder="12-digit number" />
+              <label className="block font-bold mb-2">State</label>
+              <select name="state" value={formData.state} onChange={handleChange} className="input-industrial w-full" required>
+                <option value="">Select State</option>
+                {INDIAN_STATES.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            
+            <div>
+              <label className="block font-bold mb-2">City</label>
+              <select name="city" value={formData.city} onChange={handleChange} className="input-industrial w-full" required>
+                <option value="">Select City</option>
+                {MAJOR_CITIES.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
             </div>
 
             <div>
@@ -122,6 +154,11 @@ const WorkerProfileModal = ({ isOpen, onClose, worker, onUpdateSuccess }) => {
               </select>
             </div>
 
+            <div>
+              <label className="block font-bold mb-2">Aadhaar Number <span className="text-xs font-normal text-stone-500">(Private)</span></label>
+              <input type="text" name="aadhaarNumber" value={formData.aadhaarNumber} onChange={handleChange} className="input-industrial w-full" placeholder="12-digit number" />
+            </div>
+
             <div className="md:col-span-2">
               <label className="block font-bold mb-2">Tools / Equipment Owned</label>
               <input type="text" name="toolsOwned" value={formData.toolsOwned} onChange={handleChange} className="input-industrial w-full" placeholder="e.g. Drill, Power Saw, Spanner Set" />
@@ -130,6 +167,11 @@ const WorkerProfileModal = ({ isOpen, onClose, worker, onUpdateSuccess }) => {
             <div className="md:col-span-2 border-2 border-stone-200 p-4 flex items-center gap-4">
               <input type="checkbox" name="accommodation" checked={formData.accommodation} onChange={handleChange} id="acc-check" className="w-6 h-6 border-2 border-darkBase" />
               <label htmlFor="acc-check" className="font-bold flex-grow cursor-pointer">I require accommodation if traveling for work</label>
+            </div>
+            
+            <div className="md:col-span-2 border-2 border-stone-200 p-4 flex items-center gap-4">
+              <input type="checkbox" name="isAvailable" checked={formData.isAvailable} onChange={handleChange} id="avail-check" className="w-6 h-6 border-2 border-darkBase" />
+              <label htmlFor="avail-check" className="font-bold flex-grow cursor-pointer">I am currently available for work</label>
             </div>
           </div>
 

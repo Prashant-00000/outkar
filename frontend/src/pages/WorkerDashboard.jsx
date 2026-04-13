@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
-import { Briefcase, User, MapPin, IndianRupee, Bell, History } from 'lucide-react';
+import { Briefcase, User, MapPin, IndianRupee, Bell, History, CheckCircle } from 'lucide-react';
 import SkeletonCard from '../components/common/SkeletonCard';
 import Badge from '../components/common/Badge';
 import WorkerProfileModal from '../components/worker/WorkerProfileModal';
+import ImageUpload from '../components/common/ImageUpload';
 
 const WorkerDashboard = () => {
   const { user } = useAuth();
@@ -112,9 +113,34 @@ const WorkerDashboard = () => {
               </div>
             </div>
 
-            <button onClick={() => setIsProfileModalOpen(true)} className="btn-secondary w-full flex items-center justify-center gap-2">
+            <button onClick={() => setIsProfileModalOpen(true)} className="btn-secondary w-full flex items-center justify-center gap-2 mb-4">
               <User size={16} /> Edit Profile
             </button>
+
+            <div className="space-y-4">
+              <ImageUpload 
+                title="Update Profile Photo" 
+                endpoint="/upload/photo" 
+                onSuccess={() => window.location.reload()} 
+              />
+
+              {user?.worker?.verificationStatus === 'VERIFIED' ? (
+                <div className="card-industrial border-2 border-green-200 bg-green-50 p-4 flex items-center gap-2 text-green-700">
+                  <CheckCircle size={20} />
+                  <span className="font-bold text-sm">Government ID Verified</span>
+                </div>
+              ) : user?.worker?.verificationStatus === 'PENDING' ? (
+                <div className="card-industrial border-2 border-yellow-300 bg-yellow-50 p-4 text-yellow-800 font-bold text-sm">
+                  ID Verification Pending Admin Review
+                </div>
+              ) : (
+                <ImageUpload 
+                  title="Upload ID Proof for Verification" 
+                  endpoint="/upload/id-proof"
+                  onSuccess={() => window.location.reload()} 
+                />
+              )}
+            </div>
           </div>
 
           <div className="card-industrial bg-darkBase text-white border-primary">
